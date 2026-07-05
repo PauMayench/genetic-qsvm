@@ -6,8 +6,9 @@ from sklearn.svm import SVC
 
 
 class Model():
-    def _innit_(self, context, iteration_created):
+    def __init__(self, list_gates, context, iteration_created):
         
+        self.list_gates = list_gates
         self.iteration_created = iteration_created 
         self.context = context
         self.saved = {}
@@ -16,13 +17,13 @@ class Model():
         get_index_gauss(center=0, std=1, n_min=0, n_max=1)
 
 
-    def get_quantum_circuit(n_qubits, get_gate):
+    def get_quantum_circuit(self, n_qubits, get_gate):
         
         qc = QuantumCircuit(n_qubits)
 
         xs = ParameterVector("theta", 2)
 
-        for gate, qubit in list_gates:
+        for gate, qubit in self.list_gates:
 
             gate_name = get_gate[gate]
 
@@ -37,9 +38,11 @@ class Model():
                 control_q = int(gate_name[2:])
                 qc.cx(control_q, target_q)
 
+        print(qc)
         return qc
 
     def define_kernel_and_svm(self, qc):
+
         kernel = FidelityQuantumKernel(feature_map=qc)
         svm = SVC(kernel="precomputed", probability=True)
         return kernel, svm
@@ -66,7 +69,7 @@ class Model():
 
     def train_and_get_score(self, score_model):
     
-        qc = self.get_quantum_circuit(context["n_qubits"], self.context["get_gate"])
+        qc = self.get_quantum_circuit(self.context["n_qubits"], self.context["get_gate"])
         kernel, untrained_svm = self.define_kernel_and_svm(qc)
 
         svm = self.train_svm(kernel, untrained_svm, self.context["X_train"], self.context["y_train"])
@@ -74,8 +77,8 @@ class Model():
         score = None
 
         if selection_model == "log_likelihood":
-            probs = self.get_probabilities(kernel, svm, slef.context, self.context["X_train"], self.context["X_val"])
-            y_val = slef.context("y_val")
+            probs = self.get_probabilities(kernel, svm, self.context, self.context["X_train"], self.context["X_val"])
+            y_val = self.context["y_val"]
 
             p0 = probs[:, 0]
             p1 = probs[:, 1]

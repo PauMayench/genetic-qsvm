@@ -1,2 +1,4 @@
 venv/
 testing.py
+__pycache__/
+datasets
